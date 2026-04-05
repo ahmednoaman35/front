@@ -1,0 +1,41 @@
+:root {
+  --bg: #080808;
+  --surface: #111111;
+  --surface2: #181818;
+  --border: rgba(255, 255, 255, 0.06);
+  --white: #f0f0f0;
+  --dim: #555;
+  --dimmer: #333;
+  --accent: #c8f000;
+  --accent-hover: #d4ff00;
+  --accent2: #ff3b1f;
+  --mono: 'Share Tech Mono', monospace;
+}
+
+*, *::before, *::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--white);
+  font-family: 'Barlow', sans-serif;
+  cursor: none;
+  overflow-x: hidden;
+}
+
+button, a { cursor: none; }
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(30px); }
+  to   { opacity: 1; transform: translateY(0);    }
+}
+
+@keyframes tick {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}

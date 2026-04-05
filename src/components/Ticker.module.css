@@ -1,0 +1,32 @@
+.wrap {
+  background: var(--accent2);
+  height: 56px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+}
+
+.track {
+  display: flex;
+  white-space: nowrap;
+  animation: tick 22s linear infinite;
+}
+
+.item {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700;
+  font-size: 0.85rem;
+  letter-spacing: 0.4em;
+  text-transform: uppercase;
+  color: #fff;
+  padding: 0 2.5rem;
+}
+.item::after {
+  content: '  //  ';
+  color: rgba(255, 255, 255, 0.35);
+}
+
+@keyframes tick {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-33.333%); }
+}

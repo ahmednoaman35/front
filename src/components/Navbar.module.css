@@ -1,0 +1,158 @@
+.nav {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 200;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2.5rem;
+  background: rgba(8, 8, 8, 0.6);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid transparent;
+  transition: background 0.3s, border-color 0.3s;
+}
+.nav.scrolled {
+  background: rgba(8, 8, 8, 0.95);
+  border-bottom-color: var(--border);
+}
+
+.logo {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 900;
+  font-size: 1.4rem;
+  letter-spacing: 0.25em;
+  color: var(--white);
+  text-decoration: none;
+}
+.logo span { color: var(--accent); }
+
+.right {
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+}
+
+.link {
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--dim);
+  text-decoration: none;
+  transition: color 0.2s;
+}
+.link:hover { color: var(--white); }
+
+.bag {
+  background: var(--accent);
+  color: var(--bg);
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  padding: 0.45rem 1rem;
+  border: none;
+  transition: background 0.2s;
+}
+.bag:hover { background: var(--accent-hover); }
+
+.auth {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.userLink {
+  max-width: 9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--mono);
+  font-size: 0.55rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--white);
+  text-decoration: none;
+  padding: 0.4rem 0.65rem;
+  border: 1px solid rgba(200, 240, 0, 0.35);
+  transition: color 0.2s, border-color 0.2s, box-shadow 0.2s;
+}
+.userLink:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px rgba(200, 240, 0, 0.12);
+}
+
+.signOutBtn {
+  background: transparent;
+  color: var(--dim);
+  font-family: var(--mono);
+  font-size: 0.5rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 0.4rem 0.55rem;
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s;
+}
+.signOutBtn:hover {
+  color: var(--accent2);
+  border-color: rgba(255, 59, 31, 0.4);
+}
+
+.authBadge {
+  background: transparent;
+  color: var(--dim);
+  font-family: var(--mono);
+  font-size: 0.55rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  padding: 0.4rem 0.8rem;
+  border: 1px solid var(--border);
+  text-decoration: none;
+  transition: color 0.2s, border-color 0.2s, background 0.2s, box-shadow 0.2s;
+}
+.authActive {
+  border-color: rgba(200, 240, 0, 0.45);
+  color: var(--white);
+  box-shadow: 0 0 0 1px rgba(200, 240, 0, 0.12);
+}
+
+.authRegisterActive {
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 18px rgba(200, 240, 0, 0.35);
+}
+.authBadge:hover {
+  color: var(--white);
+  border-color: rgba(200, 240, 0, 0.4);
+  box-shadow: 0 0 0 1px rgba(200, 240, 0, 0.08);
+}
+
+.authBadgeAccent {
+  background: var(--accent2);
+  color: var(--white);
+  border-color: var(--accent2);
+  letter-spacing: 0.16em;
+}
+.authBadgeAccent:hover {
+  background: #ff5540;
+  border-color: #ff5540;
+  color: var(--white);
+  box-shadow: 0 0 20px rgba(255, 59, 31, 0.25);
+}
+
+@media (max-width: 600px) {
+  .nav { padding: 0 1.2rem; }
+  .link { display: none; }
+  .auth { gap: 0.35rem; }
+  .authBadge {
+    font-size: 0.5rem;
+    padding: 0.35rem 0.55rem;
+    letter-spacing: 0.12em;
+  }
+}
