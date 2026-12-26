@@ -48,7 +48,7 @@ Sign in with the admin account set in the API settings, then open `/admin`.
 - Type sizes separated by commas, such as `S, M, L`. Each size gets its own stock field.
 - Leave sizes empty for one-size items and enter a single stock number.
 - Save the product first, then use **Image** in its row to upload a photo (JPEG, PNG or WebP, 5 MB max).
-- Mark only one product as featured. The shop shows one featured product and hides any others.
+- The shop highlights one featured product: the first in the current filter and sort order. Any others marked as featured appear as regular products.
 
 **Orders**
 - Each order shows the customer, delivery details, items and sizes.

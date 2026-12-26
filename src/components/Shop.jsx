@@ -68,7 +68,7 @@ export default function Shop({ onAddToBag }) {
   });
 
   const featured = filtered.find(p => p.featured);
-  const rest      = filtered.filter(p => !p.featured);
+  const rest      = filtered.filter(p => p !== featured);
 
   return (
     <section className={styles.shop} id="shop">
