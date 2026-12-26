@@ -75,8 +75,7 @@ export default function AccountPage() {
           )}
           {!loading && !error && orders.length === 0 && (
             <p className={styles.muted}>
-              No orders yet. Check out while signed in — if your API lists customer orders elsewhere, set{' '}
-              <code className={styles.code}>REACT_APP_MY_ORDERS_ENDPOINT</code> in <code className={styles.code}>.env.local</code>.
+              No orders yet.
             </p>
           )}
           {!loading && orders.length > 0 && (

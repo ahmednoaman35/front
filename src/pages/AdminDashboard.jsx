@@ -1,8 +1,8 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { getStoredToken, clearStoredToken, getStoredUser } from '../api/auth';
+import { getStoredToken, clearStoredToken, getStoredUser, isStoredUserAdmin } from '../api/auth';
 import { fetchAllProducts } from '../api/products';
-import { fetchAllOrders } from '../api/orders';
+import { fetchAllOrders, updateOrderStatus, ORDER_STATUSES } from '../api/orders';
 import { deleteProduct, uploadProductImage } from '../api/productsAdmin';
 import ProductFormModal from '../components/admin/ProductFormModal';
 import { MiniSparkline, DonutCategories, ProgressBar } from '../components/admin/AdminCharts';
@@ -37,6 +37,8 @@ export default function AdminDashboard() {
   const [ordersLoading, setOrdersLoading] = useState(false);
   const [ordersError, setOrdersError] = useState(null);
 
+  const [savingOrderId, setSavingOrderId] = useState(null);
+
   const [formOpen, setFormOpen] = useState(false);
   const [formMode, setFormMode] = useState('create');
   const [formProduct, setFormProduct] = useState(null);
@@ -44,7 +46,7 @@ export default function AdminDashboard() {
   const token = getStoredToken();
   const sessionUser = getStoredUser();
   const openAdmin =
-    token || process.env.REACT_APP_ADMIN_OPEN === 'true';
+    Boolean(token) && isStoredUserAdmin();
 
   const loadCatalog = useCallback(async () => {
     setProductsLoading(true);
@@ -83,6 +85,7 @@ export default function AdminDashboard() {
   const revenue = useMemo(
     () =>
       orders.reduce((s, o) => {
+        if (o.status === 'cancelled') return s;
         const t = o.total;
         return s + (t != null && !Number.isNaN(Number(t)) ? Number(t) : 0);
       }, 0),
@@ -121,12 +124,14 @@ export default function AdminDashboard() {
   );
 
   const lowStock = useMemo(
-    () => products.filter((p) => (p.stock ?? 0) < 5).length,
+    () => products.filter((p) =>
+        p.sizes.length ? p.sizes.some((s) => (s.stock ?? 0) < 5) : (p.stock ?? 0) < 5
+      ).length,
     [products]
   );
 
-  const avgOrder =
-    orders.length > 0 ? Math.round(revenue / orders.length) : 0;
+  const activeOrders = orders.filter((o) => o.status !== 'cancelled').length;
+  const avgOrder = activeOrders > 0 ? Math.round(revenue / activeOrders) : 0;
 
   const filteredProducts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -149,6 +154,25 @@ export default function AdminDashboard() {
         String(o.status).toLowerCase().includes(q)
     );
   }, [orders, searchQuery]);
+
+  const handleStatusChange = async (order, status) => {
+    if (
+      status === 'cancelled' &&
+      !window.confirm(`Cancel order #${order.id}? Its stock is returned and this cannot be undone.`)
+    ) {
+      return;
+    }
+    setSavingOrderId(order.id);
+    try {
+      await updateOrderStatus(order.id, status);
+      await loadOrders();
+      if (status === 'cancelled') await loadCatalog();
+    } catch (e) {
+      window.alert(e.message || 'Could not update the order');
+    } finally {
+      setSavingOrderId(null);
+    }
+  };
 
   const handleSignOut = () => {
     clearStoredToken();
@@ -208,7 +232,7 @@ export default function AdminDashboard() {
           <div className={styles.gateStrip} aria-hidden />
           <h1 className={styles.gateTitle}>Admin</h1>
           <p className={styles.gateText}>
-            Sign in to open the dashboard. Your session token is used for API calls (e.g. products).
+            Sign in with an admin account to open the dashboard.
           </p>
           <Link to="/login" className={styles.gateBtn} data-hover>
             Go to login
@@ -530,7 +554,12 @@ export default function AdminDashboard() {
                         <td>{p.name}</td>
                         <td>{p.category}</td>
                         <td>EGP {Number(p.price).toLocaleString()}</td>
-                        <td>{p.stock ?? '—'}</td>
+                        <td>
+                          <div>{p.stock ?? '—'}</div>
+                          {p.sizes.length > 0 && (
+                            <div>{p.sizes.map((s) => `${s.label}: ${s.stock}`).join(' · ')}</div>
+                          )}
+                        </td>
                         <td>
                           <div className={styles.tableActions}>
                             <button
@@ -577,7 +606,7 @@ export default function AdminDashboard() {
 
           {section === 'orders' && (
             <div className={styles.panel}>
-              <div className={styles.panelTitle}>Orders — GET /api/Orders/all</div>
+              <div className={styles.panelTitle}>All orders</div>
               {ordersError && <div className={styles.err}>{ordersError}</div>}
               <div className={styles.tableWrap}>
                 <table className={styles.table}>
@@ -585,6 +614,8 @@ export default function AdminDashboard() {
                     <tr>
                       <th>ID</th>
                       <th>Customer</th>
+                      <th>Delivery</th>
+                      <th>Items</th>
                       <th>Total</th>
                       <th>Status</th>
                       <th>Date</th>
@@ -594,22 +625,42 @@ export default function AdminDashboard() {
                     {filteredOrders.map((row) => (
                       <tr key={String(row.id)}>
                         <td>{row.id}</td>
-                        <td>{row.customer}</td>
+                        <td>
+                          <div>{row.customer}</div>
+                          <div>{row.email}</div>
+                        </td>
+                        <td>
+                          <div>{row.phone}</div>
+                          <div>{row.address}</div>
+                          {row.notes && <div>Note: {row.notes}</div>}
+                        </td>
+                        <td>
+                          {row.items.map((it, i) => (
+                            <div key={i}>
+                              {it.quantity} × {it.productName}
+                              {it.size ? ` (${it.size})` : ''}
+                            </div>
+                          ))}
+                        </td>
                         <td>
                           {row.total != null && !Number.isNaN(row.total)
                             ? `EGP ${row.total.toLocaleString()}`
                             : '—'}
                         </td>
                         <td>
-                          <span
-                            className={
-                              /pending/i.test(String(row.status))
-                                ? styles.statusPending
-                                : styles.statusOk
-                            }
+                          <select
+                            className={styles.statusSelect}
+                            aria-label={`Status of order ${row.id}`}
+                            value={row.status}
+                            disabled={savingOrderId === row.id || row.status === 'cancelled'}
+                            onChange={(e) => handleStatusChange(row, e.target.value)}
                           >
-                            {row.status}
-                          </span>
+                            {ORDER_STATUSES.map((s) => (
+                              <option key={s} value={s}>
+                                {s}
+                              </option>
+                            ))}
+                          </select>
                         </td>
                         <td>{row.created}</td>
                       </tr>

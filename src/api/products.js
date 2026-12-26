@@ -61,9 +61,12 @@ export function normalizeProduct(p) {
   if (!BADGE_TYPES.has(badgeType)) badgeType = badge ? 'new' : null;
 
   let sizes = parseSizes(p.sizes ?? p.Sizes);
-  if (sizes.length && typeof sizes[0] === 'string') {
-    sizes = sizes.map((s) => String(s));
-  }
+  // API sends { size, stock }; the product card expects { label, out }
+  sizes = sizes.map((s) =>
+    s && typeof s === 'object' && 'size' in s
+      ? { label: s.size, stock: s.stock, out: s.stock <= 0 }
+      : s
+  );
 
   const featured = Boolean(
     p.isFeatured ?? p.IsFeatured ?? p.featured ?? p.Featured

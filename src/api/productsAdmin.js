@@ -25,8 +25,14 @@ async function readResponse(res) {
     }
   }
   if (!res.ok) {
+    const firstError =
+      data?.errors && typeof data.errors === 'object'
+        ? Object.values(data.errors).flat()[0]
+        : null;
     const msg =
-      (data && (data.title || data.message || data.detail)) ||
+      firstError ||
+      (data && (data.message || data.detail || data.title)) ||
+      (res.status === 403 ? 'Admin access is required.' : null) ||
       `Request failed (${res.status})`;
     throw new Error(typeof msg === 'string' ? msg : JSON.stringify(msg));
   }
@@ -35,20 +41,16 @@ async function readResponse(res) {
 
 /**
  * Body for POST/PUT /api/Products — matches backend DTO:
- * name, description, price, oldPrice, stock, badge, isFeatured, categoryId, sizes[]
+ * name, description, price, oldPrice, stock, badge, isFeatured, categoryId, sizes[{ size, stock }]
+ * stock: null means "leave it as it is", so an edit cannot undo sales made meanwhile.
  */
 export function buildProductBody(fields) {
-  const sizesRaw = typeof fields.sizes === 'string' ? fields.sizes : '';
-  const sizes = sizesRaw
-    .split(/[,|]/)
-    .map((s) => s.trim())
-    .filter(Boolean);
+  const toStock = (v) => (v == null ? null : Number(v) || 0);
+  const sizes = fields.sizes.map((s) => ({ size: s.size, stock: toStock(s.stock) }));
 
   const price = Number(fields.price);
   const oldP =
     fields.oldPrice === '' || fields.oldPrice == null ? 0 : Number(fields.oldPrice);
-  const stock =
-    fields.stock === '' || fields.stock == null ? 0 : Number(fields.stock);
   const categoryId = Number(fields.categoryId);
 
   const name = String(fields.name || '').trim();
@@ -64,8 +66,8 @@ export function buildProductBody(fields) {
     description: String(fields.description ?? '').trim(),
     price: Number.isNaN(price) ? 0 : price,
     oldPrice: Number.isNaN(oldP) ? 0 : oldP,
-    stock: Number.isNaN(stock) ? 0 : stock,
-    badge: badgeTrim.length ? badgeTrim : null,
+    stock: toStock(fields.stock),
+    badge: badgeTrim,
     isFeatured: Boolean(fields.isFeatured),
     categoryId,
     sizes,

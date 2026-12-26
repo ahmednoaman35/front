@@ -10,13 +10,13 @@ function readErrorMessage(data, status) {
   if (!data || typeof data !== 'object') {
     return `Request failed (${status})`;
   }
-  if (typeof data.title === 'string' && data.title) return data.title;
   if (typeof data.message === 'string' && data.message) return data.message;
   if (typeof data.detail === 'string' && data.detail) return data.detail;
   if (data.errors && typeof data.errors === 'object') {
     const first = Object.values(data.errors).flat?.()?.[0];
     if (typeof first === 'string') return first;
   }
+  if (typeof data.title === 'string' && data.title) return data.title;
   return `Request failed (${status})`;
 }
 
@@ -257,6 +257,11 @@ function tokenPayloadIndicatesAdmin(token) {
   if (Array.isArray(claim)) return roleStringsLookAdmin(claim);
   if (typeof claim === 'string') return /admin/i.test(claim);
   return false;
+}
+
+/** Hides the admin screen from customers. The API enforces the role itself. */
+export function isStoredUserAdmin() {
+  return tokenPayloadIndicatesAdmin(getStoredToken());
 }
 
 /**

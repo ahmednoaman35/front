@@ -15,7 +15,13 @@ export default function ProductCard({ product, onAddToBag, featured = false }) {
     setImgFailed(false);
   }, [product.id, product.image]);
 
+  const soldOut =
+    product.sizes.length > 0
+      ? product.sizes.every((s) => typeof s === 'object' && s.out)
+      : product.stock === 0;
+
   const handleAdd = () => {
+    if (soldOut) return;
     if (product.sizes.length > 0 && !selectedSize) return;
     onAddToBag({
       ...product,
@@ -92,8 +98,8 @@ export default function ProductCard({ product, onAddToBag, featured = false }) {
               )}
               <span className={styles.price}>EGP {product.price.toLocaleString()}</span>
             </div>
-            <button className={styles.addBtn} onClick={handleAdd} data-hover>
-              Add to Bag
+            <button className={styles.addBtn} onClick={handleAdd} disabled={soldOut} data-hover>
+              {soldOut ? 'Sold out' : 'Add to Bag'}
             </button>
           </div>
         </div>

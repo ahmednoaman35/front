@@ -41,19 +41,12 @@ export default function Shop({ onAddToBag }) {
         const useAuth = process.env.REACT_APP_SHOP_PRODUCTS_USE_AUTH === 'true';
         const list = await fetchAllProducts(ac.signal, { withAuth: useAuth });
         if (cancelled) return;
-        if (list.length) {
-          setProducts(list);
-          return;
-        }
-        setApiError(
-          'No products returned from API (empty list or format not recognized).'
-        );
-        setProducts(PRODUCTS);
+        setProducts(list);
       } catch (e) {
         if (e.name === 'AbortError') return;
         if (!cancelled) {
-          setApiError(e.message || 'Could not load products');
-          setProducts(PRODUCTS);
+          setApiError('Could not load products. Please refresh and try again.');
+          setProducts([]);
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -89,7 +82,7 @@ export default function Shop({ onAddToBag }) {
           {loading ? 'Loading catalog…' : `${filtered.length} pieces available`}
           {apiError && (
             <span className={styles.apiNote} role="status">
-              {apiError} — showing fallback catalog
+              {apiError}
             </span>
           )}
         </div>
@@ -124,6 +117,10 @@ export default function Shop({ onAddToBag }) {
       <div className={styles.grid}>
         {loading ? (
           <p className={styles.loadingHint}>Loading products…</p>
+        ) : filtered.length === 0 ? (
+          <p className={styles.loadingHint}>
+            {apiError ? 'Shop is unavailable right now.' : 'New pieces are coming soon.'}
+          </p>
         ) : (
           <>
             {featured && (
@@ -147,7 +144,7 @@ export default function Shop({ onAddToBag }) {
       <div className={styles.strip}>
         {[
           { icon: '📦', title: 'Free Shipping', sub: 'Orders over EGP 800 — Cairo & Alex' },
-          { icon: '🔒', title: 'Secure Checkout', sub: 'Visa / Cash on Delivery' },
+          { icon: '🔒', title: 'Secure Checkout', sub: 'Cash on Delivery' },
           { icon: '♻️', title: 'Limited Runs', sub: 'Each piece made in small batches' },
           { icon: '🇪🇬', title: 'Made in Cairo', sub: '100% locally cut & sewn' },
         ].map(item => (

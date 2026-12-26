@@ -103,6 +103,12 @@
   resize: vertical;
 }
 
+.sizeGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 0.6rem;
+}
+
 .row {
   display: flex;
   align-items: center;

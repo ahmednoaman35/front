@@ -61,6 +61,11 @@ export function normalizeOrder(o) {
     total: total != null && !Number.isNaN(total) ? total : null,
     status,
     created: formatDate(created),
+    email: o.customerEmail ?? '',
+    phone: o.phone ?? '',
+    address: o.address ?? '',
+    notes: o.notes ?? '',
+    items: Array.isArray(o.items) ? o.items : [],
   };
 }
 
@@ -153,6 +158,22 @@ export async function fetchAllOrders(signal) {
   }
 
   return list.map(normalizeOrder).filter(Boolean);
+}
+
+export const ORDER_STATUSES = ['pending', 'confirmed', 'shipped', 'delivered', 'cancelled'];
+
+/** PATCH /api/Orders/{id}/status — admin only; body is a JSON string. */
+export async function updateOrderStatus(id, status) {
+  const res = await fetch(apiUrl(`/api/Orders/${encodeURIComponent(id)}/status`), {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      Authorization: `Bearer ${getStoredToken()}`,
+    },
+    body: JSON.stringify(status),
+  });
+  return readJsonResponse(res);
 }
 
 function formatOrderErrorBody(data, status) {

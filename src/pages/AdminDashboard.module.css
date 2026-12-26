@@ -617,11 +617,17 @@
   background: rgba(200, 240, 0, 0.03);
 }
 
-.statusPending {
-  color: rgba(255, 200, 100, 0.95);
+.statusSelect {
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--white);
 }
-.statusOk {
-  color: var(--accent);
+.statusSelect:disabled {
+  opacity: 0.55;
 }
 
 .err {

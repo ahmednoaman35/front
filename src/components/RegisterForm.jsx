@@ -111,6 +111,8 @@ export default function RegisterForm() {
           type="password"
           name="password"
           autoComplete="new-password"
+          minLength={8}
+          maxLength={72}
           required
           value={password}
           onChange={(e) => setPassword(e.target.value)}

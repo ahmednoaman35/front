@@ -2,12 +2,42 @@ import { useState, useEffect } from 'react';
 import { createProduct, updateProduct } from '../../api/productsAdmin';
 import styles from './ProductFormModal.module.css';
 
+// Same ids as the categories seeded by the API (AppDbContext)
+const CATEGORIES = [
+  { id: 1, name: 'Tops' },
+  { id: 2, name: 'Bottoms' },
+  { id: 3, name: 'Outerwear' },
+  { id: 4, name: 'Headwear' },
+  { id: 5, name: 'Accessories' },
+];
+
 function sizesToInput(sizes) {
   if (!sizes?.length) return '';
   return sizes
     .map((s) => (typeof s === 'string' ? s : s?.label))
     .filter(Boolean)
     .join(', ');
+}
+
+function parseSizeNames(text) {
+  const seen = new Set();
+  return text
+    .split(/[,|]/)
+    .map((s) => s.trim())
+    .filter((s) => {
+      const key = s.toLowerCase();
+      if (!s || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+}
+
+function stockBySize(sizes) {
+  const map = {};
+  for (const s of sizes || []) {
+    if (s?.label) map[s.label.toLowerCase()] = String(s.stock ?? 0);
+  }
+  return map;
 }
 
 export default function ProductFormModal({ open, mode, product, onClose, onSaved }) {
@@ -19,6 +49,7 @@ export default function ProductFormModal({ open, mode, product, onClose, onSaved
   const [stock, setStock] = useState('0');
   const [badge, setBadge] = useState('');
   const [sizes, setSizes] = useState('');
+  const [sizeStock, setSizeStock] = useState({});
   const [isFeatured, setIsFeatured] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
@@ -43,6 +74,7 @@ export default function ProductFormModal({ open, mode, product, onClose, onSaved
       setStock(String(product.stock ?? 0));
       setBadge(product.badge || '');
       setSizes(sizesToInput(product.sizes));
+      setSizeStock(stockBySize(product.sizes));
       setIsFeatured(Boolean(product.featured ?? product.isFeatured));
     } else {
       setName('');
@@ -53,6 +85,7 @@ export default function ProductFormModal({ open, mode, product, onClose, onSaved
       setStock('0');
       setBadge('');
       setSizes('');
+      setSizeStock({});
       setIsFeatured(false);
     }
   }, [open, mode, product]);
@@ -68,20 +101,32 @@ export default function ProductFormModal({ open, mode, product, onClose, onSaved
 
   if (!open) return null;
 
+  const sizeNames = parseSizeNames(sizes);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError(null);
     setSaving(true);
     try {
+      const editing = mode === 'edit' && product?.id != null;
+      const original = editing ? stockBySize(product.sizes) : {};
+      // null = unchanged, so stock sold while this form was open is not restored
+      const changed = (now, before) => (editing && now === before ? null : now);
       const fields = {
         name,
         description,
         categoryId,
         price,
         oldPrice,
-        stock,
+        stock:
+          sizeNames.length > 0
+            ? editing ? null : 0
+            : changed(stock, editing && !product.sizes?.length ? String(product.stock ?? 0) : undefined),
         badge,
-        sizes,
+        sizes: sizeNames.map((size) => {
+          const key = size.toLowerCase();
+          return { size, stock: changed(sizeStock[key] ?? '0', original[key]) };
+        }),
         isFeatured,
       };
       if (mode === 'edit' && product?.id != null) {
@@ -126,17 +171,20 @@ export default function ProductFormModal({ open, mode, product, onClose, onSaved
             />
           </label>
           <label className={styles.field}>
-            <span className={styles.label}>Category ID</span>
-            <input
+            <span className={styles.label}>Category</span>
+            <select
               className={styles.input}
-              type="number"
-              min="1"
-              step="1"
-              placeholder="e.g. 2"
               value={categoryId}
               onChange={(e) => setCategoryId(e.target.value)}
               required
-            />
+            >
+              <option value="">Choose…</option>
+              {CATEGORIES.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
           </label>
           <label className={styles.field}>
             <span className={styles.label}>Price (EGP)</span>
@@ -162,17 +210,6 @@ export default function ProductFormModal({ open, mode, product, onClose, onSaved
             />
           </label>
           <label className={styles.field}>
-            <span className={styles.label}>Stock</span>
-            <input
-              className={styles.input}
-              type="number"
-              min="0"
-              step="1"
-              value={stock}
-              onChange={(e) => setStock(e.target.value)}
-            />
-          </label>
-          <label className={styles.field}>
             <span className={styles.label}>Badge (optional)</span>
             <input className={styles.input} value={badge} onChange={(e) => setBadge(e.target.value)} />
           </label>
@@ -185,6 +222,41 @@ export default function ProductFormModal({ open, mode, product, onClose, onSaved
               onChange={(e) => setSizes(e.target.value)}
             />
           </label>
+          {sizeNames.length > 0 ? (
+            <div className={styles.field}>
+              <span className={styles.label}>Stock per size</span>
+              <div className={styles.sizeGrid}>
+                {sizeNames.map((size) => {
+                  const key = size.toLowerCase();
+                  return (
+                    <label key={key} className={styles.field}>
+                      <span className={styles.label}>{size}</span>
+                      <input
+                        className={styles.input}
+                        type="number"
+                        min="0"
+                        step="1"
+                        value={sizeStock[key] ?? '0'}
+                        onChange={(e) => setSizeStock((prev) => ({ ...prev, [key]: e.target.value }))}
+                      />
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+          ) : (
+            <label className={styles.field}>
+              <span className={styles.label}>Stock (no sizes)</span>
+              <input
+                className={styles.input}
+                type="number"
+                min="0"
+                step="1"
+                value={stock}
+                onChange={(e) => setStock(e.target.value)}
+              />
+            </label>
+          )}
           <label className={styles.row}>
             <input
               type="checkbox"

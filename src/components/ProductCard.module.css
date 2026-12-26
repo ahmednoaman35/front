@@ -152,3 +152,4 @@
   transition: background 0.2s;
 }
 .addBtn:hover { background: var(--accent-hover); }
+.addBtn:disabled { opacity: 0.45; }
