@@ -1,108 +1,79 @@
-# BLVCK DISTRICT — React Project
+# BLVCK DISTRICT — React Storefront
 
-Streetwear shop frontend built with React 18 + CSS Modules.
+Streetwear shop and admin dashboard built with React 18 + CSS Modules.
+
+Products, accounts and orders come from the .NET API in a separate repo: [localBrand](https://github.com/ahmednoaman35/localBrand).
 
 ---
 
 ## 🚀 Quick Start
 
 ### Prerequisites
-- [Node.js](https://nodejs.org/) v16 or higher
-- npm (comes with Node)
+- [Node.js](https://nodejs.org/) (a current LTS version)
+- The [localBrand](https://github.com/ahmednoaman35/localBrand) API running on http://localhost:5006
 
 ### Steps
 
 ```bash
-# 1. Open a terminal in this folder
-cd blvck-district
-
-# 2. Install dependencies (only once)
+git clone https://github.com/ahmednoaman35/front.git
+cd front
 npm install
-
-# 3. Start the dev server
 npm start
 ```
 
-Your browser will open at **http://localhost:3000** automatically.
+The shop opens at **http://localhost:3000**. In development, API calls and product images are forwarded to port 5006 (`proxy` in `package.json`).
+
+A new database has no products, so the shop shows "New pieces are coming soon" until you add some.
 
 ---
 
-## 📁 Project Structure
+## 📄 Pages
 
-```
-blvck-district/
-├── public/
-│   └── index.html          # HTML shell
-├── src/
-│   ├── components/
-│   │   ├── Cursor.jsx          # Custom animated cursor
-│   │   ├── Cursor.module.css
-│   │   ├── Navbar.jsx          # Fixed top nav with bag counter
-│   │   ├── Navbar.module.css
-│   │   ├── Ticker.jsx          # Red scrolling banner
-│   │   ├── Ticker.module.css
-│   │   ├── Shop.jsx            # Shop section (filter + sort + grid)
-│   │   ├── Shop.module.css
-│   │   ├── ProductCard.jsx     # Individual product card
-│   │   ├── ProductCard.module.css
-│   │   ├── BagDrawer.jsx       # Slide-in bag sidebar
-│   │   ├── BagDrawer.module.css
-│   │   ├── Footer.jsx
-│   │   └── Footer.module.css
-│   ├── data/
-│   │   └── products.js         # ← Edit your products here
-│   ├── App.jsx                 # Root component
-│   ├── index.js                # Entry point
-│   └── index.css               # Global CSS variables
-└── package.json
-```
+| Path | Page |
+|------|------|
+| `/` | Shop: filter, sort, choose a size, add to bag |
+| `/login`, `/register` | Sign in, create an account |
+| `/account` | The customer's orders |
+| `/admin` | Dashboard, products and orders (admin accounts only) |
+
+Customers must be signed in to check out. Payment is cash on delivery.
+
+---
+
+## 🛍 Managing the shop
+
+Sign in with the admin account set in the API settings, then open `/admin`.
+
+**Products (Catalog)**
+- Type sizes separated by commas, such as `S, M, L`. Each size gets its own stock field.
+- Leave sizes empty for one-size items and enter a single stock number.
+- Save the product first, then use **Image** in its row to upload a photo (JPEG, PNG or WebP, 5 MB max).
+- Mark only one product as featured. The shop shows one featured product and hides any others.
+
+**Orders**
+- Each order shows the customer, delivery details, items and sizes.
+- Change the status from the list. Cancelling is final and returns the stock.
 
 ---
 
 ## ✏️ How to Customize
 
-### Change the brand name
-- Open `src/components/Navbar.jsx` → update `BLVCK.DISTRICT`
-- Open `src/components/Footer.jsx` → same
-- Open `public/index.html` → update `<title>`
+### Brand name
+- `src/components/Navbar.jsx` and `src/components/Footer.jsx`
+- `src/pages/AdminDashboard.jsx` (sidebar)
+- `public/index.html` (`<title>`)
 
-### Add / edit products
-Open `src/data/products.js` and edit the `PRODUCTS` array:
+### Colors
+Edit the variables in `src/index.css`:
 
-```js
-{
-  id: 9,
-  name: 'My New Product',
-  category: 'Tops',           // must match a CATEGORIES entry
-  price: 1200,
-  oldPrice: 1500,             // set to null if no sale
-  badge: 'New Drop',          // or null
-  badgeType: 'new',           // 'new' | 'hot' | 'limited' | null
-  sizes: ['S', 'M', 'L', { label: 'XL', out: true }],
-  featured: false,            // only ONE product should be true
-}
-```
-
-### Add real product photos
-In `ProductCard.jsx`, replace the `<svg>` placeholder with:
-
-```jsx
-<img
-  src={product.image}   // add an `image` field to your product data
-  alt={product.name}
-  className={styles.art}
-  style={{ objectFit: 'cover' }}
-/>
-```
-
-Then add an `image` URL to each product in `products.js`.
-
-### Change accent color
-Open `src/index.css` and update:
 ```css
---accent: #c8f000;   /* the lime green */
---accent2: #ff3b1f;  /* the red ticker */
+--accent: #c8f000;        /* lime green */
+--accent-hover: #d4ff00;  /* lime green on hover */
+--accent2: #ff3b1f;       /* red ticker and errors */
 ```
+
+### Categories
+Categories are defined in the API. If you change them there, also update `CATEGORIES` in `src/components/admin/ProductFormModal.jsx`.
 
 ---
 
@@ -112,12 +83,41 @@ Open `src/index.css` and update:
 npm run build
 ```
 
-This creates a `build/` folder you can deploy to any static host
-(Netlify, Vercel, GitHub Pages, etc.).
+This creates a `build/` folder for any static host.
+
+- **API address:** if the API is on a different domain, set `REACT_APP_API_URL` before building, for example in `.env.production.local`:
+
+  ```
+  REACT_APP_API_URL=https://api.example.com
+  ```
+
+  Then add the storefront's address to `AllowedOrigins` in the API settings. If both share one domain, leave it unset and route `/api` and `/uploads` to the API.
+- **Page links:** configure the host to serve `index.html` for unknown paths. Otherwise, opening `/admin` or `/account` directly returns 404.
+- Values starting with `REACT_APP_` are visible to every visitor, so never put secrets in them.
+
+---
+
+## 📁 Project Structure
+
+```
+front/
+├── public/index.html      # HTML shell
+└── src/
+    ├── api/               # Calls to the API, login token, saved bag
+    ├── components/        # Navbar, shop, product card, bag, footer
+    │   └── admin/         # Product form and dashboard charts
+    ├── data/products.js   # Default category filters and offline sample products
+    ├── hooks/             # Signed-in user
+    ├── pages/             # Home, login, register, account, admin
+    ├── App.jsx            # Routes and bag state
+    └── index.css          # Global CSS variables
+```
+
+To preview the design without the API, set `REACT_APP_SKIP_PRODUCTS_API=true` in `.env.local` and restart. The shop then shows the sample products, which cannot be ordered.
 
 ---
 
 ## 🛠 Tech Stack
-- React 18
-- CSS Modules (zero external UI libraries)
-- Google Fonts (Barlow Condensed, Share Tech Mono)
+- React 18, React Router 6, Create React App
+- CSS Modules (no external UI library)
+- Google Fonts (Barlow, Barlow Condensed, Share Tech Mono)
